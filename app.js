@@ -481,13 +481,24 @@ const SYLLABUS_DATA = {
     }
 };
 
-// Changelog Data (v1.00 - v2.30)
+// Changelog Data (v1.00 - v2.30.2)
 const CHANGELOG_DATA = [
+    {
+        version: "v2.30.2",
+        date: "2026/12/10",
+        tag: "最新・正誤判定の整合性バグ修正",
+        latest: true,
+        items: [
+            "🐛 AIが出力した正解番号(correct_index)と解説内の【正】【誤】ラベルが食い違い、回答ボタンの正誤表示と解説の色分けが矛盾する不具合を修正",
+            "🔧 解説の各選択肢の判定から正解を1つに特定できる場合は、正解番号を自動補正（保存済みの復習ストック・ブックマーク問題も表示時に補正）",
+            "📝 プロンプトとスキーマを改善し、解説（根拠）を先に生成してから正解番号を決めさせるとともに、出力例の正解位置が先頭に偏らないよう修正"
+        ]
+    },
     {
         version: "v2.30",
         date: "2026/11/25",
-        tag: "最新・Googleドライブ自動クラウド同期",
-        latest: true,
+        tag: "Googleドライブ自動クラウド同期",
+        latest: false,
         items: [
             "☁️ Googleドライブ自動クラウド同期（Google Apps Script方式）を搭載！GitHub PagesをPC・スマホ・タブレットなど複数端末から開いても、学習実績・シラバス塗りつぶし進捗・復習ストック・ブックマーク・AI講師チャット履歴を自動同期",
             "🛡️ 合言葉（シークレットトークン）認証＋新しい端末から開いた際に空データでクラウド側を誤上書きしない安全ガードを搭載",
@@ -1812,8 +1823,8 @@ async function fetchQuizData(fetchOptions = {}) {
   "type": "choice",
   "question": "問題文（Markdown形式の表や資料を含めてよい）",
   "options": ["選択肢1", "選択肢2", "選択肢3", "選択肢4"],
-  "correct_index": 0,
-  "explanation": "【出題の趣旨】\\n...\\n\\n【詳細解説】\\n選択肢1：【正】（正しい選択肢）【★本問の正解】\\n理由の解説...\\n\\n選択肢2：【誤】（誤った選択肢）\\n理由の解説...\\n\\n選択肢3：【誤】（誤った選択肢）\\n理由の解説...\\n\\n選択肢4：【誤】（誤った選択肢）\\n理由の解説...\\n\\n【ワンポイントアドバイス】\\n..."
+  "correct_index": 2,
+  "explanation": "【出題の趣旨】\\n...\\n\\n【詳細解説】\\n選択肢1：【誤】（誤った選択肢）\\n理由の解説...\\n\\n選択肢2：【誤】（誤った選択肢）\\n理由の解説...\\n\\n選択肢3：【正】（正しい選択肢）【★本問の正解】\\n理由の解説...\\n\\n選択肢4：【誤】（誤った選択肢）\\n理由の解説...\\n\\n【ワンポイントアドバイス】\\n..."
 }`;
 
     const inputSchemaBlock = `■ 記述・数値入力問題 (type: "input")
@@ -1841,6 +1852,7 @@ ${bookkeepingInstruction}
 ${isCalcMode ? '・必ず「具体的な数値を用いた計算問題」または「表やデータを用いた分析問題」を出題してください。問題文の中に具体的な数値条件を含めてください。' : ''}
 ${useSearchGrounding ? '・【Google検索グラウンディング連動】必ずGoogle検索ツールを用いて、最新の法改正・税制改正・会計基準・公的統計データを確認し、現行の最新制度に基づいた問題および解説を作成してください。解説内で参照した最新の改正点や制度の根拠にも触れてください。' : ''}
 ・問題および解説は、最新の法令、会計基準および税制に完全に準拠した内容にしてください。
+・【重要：整合性】4択問題では、まず各選択肢の正誤を吟味したうえで、解説で【★本問の正解】と明記した選択肢の番号から1を引いた値を必ず "correct_index" に設定すること（解説の【正】【誤】ラベルと correct_index が1つでも食い違ってはならない）。正解の位置は0〜3のどれにも偏らせず毎回ランダムにすること。
 ・解説(explanation)は、必ず以下の構成（マークダウン形式）で出力すること。
    - 【出題の趣旨】
      （この問題で問われている核心部分を解説）
@@ -1989,8 +2001,74 @@ function validateAndNormalizeQuiz(quiz, options = {}) {
         quiz.options = quiz.options.slice(0, 4).map(o => String(o));
         const idx = Number(quiz.correct_index);
         quiz.correct_index = (!Number.isNaN(idx) && idx >= 0 && idx < 4) ? idx : 0;
+        // v2.30.2: 解説の各選択肢【正】/【誤】判定と correct_index の食い違いをAI出力時点で自動補正
+        reconcileCorrectIndex(quiz);
     }
 
+    return quiz;
+}
+
+// ==========================================================================
+// v2.30.2: 解説文の選択肢別正誤判定と correct_index の整合性チェック＆自動補正
+// （AIが correct_index と解説の【正】【誤】ラベルで食い違う出力をした場合の誤判定防止）
+// ==========================================================================
+
+function extractExplanationVerdicts(explanation, question) {
+    const verdicts = [null, null, null, null];
+    if (!explanation || typeof explanation !== 'string') return verdicts;
+
+    const lines = explanation.replace(/\r\n/g, '\n').split('\n');
+    const optRegex = /^[\s>\-\*#]*\**(?:選択肢|肢)\s*([1-4１-４])\**[\s:：・\-—]*(.*)$/;
+    const secRegex = /^[\s>\-\*#]*\**【(?:ワンポイントアドバイス|出題の趣旨|詳細解説)】/;
+
+    const blocks = [];
+    let cur = null;
+    for (const line of lines) {
+        if (secRegex.test(line)) {
+            if (cur) { blocks.push(cur); cur = null; }
+            continue;
+        }
+        const m = line.match(optRegex);
+        if (m) {
+            if (cur) blocks.push(cur);
+            const n = parseInt(m[1].replace(/[１-４]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)), 10);
+            cur = { num: n, head: m[2] || '', body: [] };
+        } else if (cur) {
+            cur.body.push(line);
+        }
+    }
+    if (cur) blocks.push(cur);
+
+    const qOnly = { question: question || '' }; // correct_index を渡さず、解説本文のみで判定させる
+    for (const b of blocks) {
+        const i = b.num - 1;
+        if (i < 0 || i > 3 || verdicts[i]) continue;
+        verdicts[i] = detectOptionVerdict(b.head, b.body.join('\n').trim(), qOnly, i);
+    }
+    return verdicts;
+}
+
+function reconcileCorrectIndex(quiz) {
+    if (!quiz || quiz.type === 'input' || !Array.isArray(quiz.options) || quiz.options.length < 4) return quiz;
+    if (quiz.indexReconciled) return quiz;
+    quiz.indexReconciled = true;
+
+    const verdicts = extractExplanationVerdicts(quiz.explanation, quiz.question);
+    const determined = verdicts.filter(v => v === 'true' || v === 'false').length;
+    if (determined < 3) return quiz; // 判定材料が不十分な場合は何もしない
+
+    const asksForFalse = /誤っている|不適切な|妥当でない|誤りの|正しくない|適切でない/.test(quiz.question || '');
+    const answerVerdict = asksForFalse ? 'false' : 'true';
+    const candidates = [];
+    verdicts.forEach((v, i) => { if (v === answerVerdict) candidates.push(i); });
+
+    // 解説上「正解にあたる選択肢」がちょうど1つに特定でき、かつ correct_index と食い違う場合のみ補正
+    if (candidates.length === 1 && candidates[0] !== Number(quiz.correct_index)) {
+        console.warn(`[QuaGenius] correct_index (${quiz.correct_index}) と解説の正誤ラベルが不一致のため ${candidates[0]} に自動補正しました`);
+        quiz.originalCorrectIndex = quiz.correct_index;
+        quiz.correct_index = candidates[0];
+        quiz.indexAutoCorrected = true;
+    }
     return quiz;
 }
 
@@ -2086,9 +2164,11 @@ function buildGeminiResponseSchema(selectedFormat, isChoiceOnly) {
                     items: { type: "STRING" },
                     description: "4つの選択肢の配列"
                 },
-                correct_index: { type: "INTEGER", description: "正解の選択肢インデックス (0〜3)" },
+                correct_index: { type: "INTEGER", description: "正解の選択肢インデックス (0〜3)。必ず先に書いた解説(explanation)で【正】とした選択肢の番号-1と一致させること" },
                 explanation: { type: "STRING", description: "Markdown形式の詳細な解説" }
             },
+            // 解説（正誤の根拠）を先に生成させてから correct_index を決めさせ、食い違いを防ぐ
+            propertyOrdering: ["type", "question", "options", "explanation", "correct_index"],
             required: ["type", "question", "options", "correct_index", "explanation"]
         };
     }
@@ -2527,6 +2607,7 @@ function normalizeAnswer(str) {
 function displayQuiz(quiz) {
     stopSpeaking(); // 新しい問題が表示されたら読み上げを停止
     ensureQuizId(quiz);
+    reconcileCorrectIndex(quiz); // v2.30.2: 保存済み問題（復習・ブックマーク）の正解番号と解説の食い違いも表示前に補正
     currentQuiz = quiz;
     resetTutorChat(); // 新しい問題に切り替わったらAI家庭教師チャット履歴を初期化
     if (Array.isArray(quiz.tutorHistory) && quiz.tutorHistory.length > 0) {
