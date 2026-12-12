@@ -481,13 +481,22 @@ const SYLLABUS_DATA = {
     }
 };
 
-// Changelog Data (v1.00 - v2.31)
+// Changelog Data (v1.00 - v2.31.1)
 const CHANGELOG_DATA = [
+    {
+        version: "v2.31.1",
+        date: "2026/12/12",
+        tag: "最新・スキップボタン名称の変更",
+        latest: true,
+        items: [
+            "✏️ 「⏭️ 別テーマへスキップ（この論点を除外）」ボタンの名称を「⏭️ この問題をスキップ」に変更（論点が永久に除外されると誤解されやすいため。動作は従来どおり、次の1問のみ別の論点から出題）"
+        ]
+    },
     {
         version: "v2.31",
         date: "2026/12/11",
-        tag: "最新・PDF保存ファイル名の自動設定",
-        latest: true,
+        tag: "PDF保存ファイル名の自動設定",
+        latest: false,
         items: [
             "📄 解説の「PDFに保存」時の既定ファイル名を「xx_yy_zzz_単元名」形式に変更（毎回のリネームが不要に）",
             "🔢 xx=科目ナンバー、yy=単元ナンバー（シラバス順）、zzz=その単元でのPDF保存回数（ブラウザ内に記録）",
@@ -1246,7 +1255,7 @@ function init() {
         }
     });
 
-    // 「⏭️ 別テーマへスキップ（この論点を除外）」ボタン
+    // 「⏭️ この問題をスキップ」ボタン（次の1問のみ今の論点を除外）
     skipBtn.addEventListener('click', async () => {
         stopSpeaking(); // 音声を停止
         cancelBackgroundPrefetch();
