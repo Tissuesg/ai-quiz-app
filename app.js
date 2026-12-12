@@ -1335,7 +1335,18 @@ function init() {
 
     // PDFエクスポート・印刷ボタンのリスナー
     printBtn.addEventListener('click', () => {
+        // ブラウザの「PDFに保存」の既定ファイル名は document.title になるため、
+        // xx_yy_zzz_単元名 形式に一時的に差し替えて印刷する
+        const originalTitle = document.title;
+        const newTitle = buildPdfFileName();
+        if (newTitle) document.title = newTitle;
+        const restore = () => {
+            document.title = originalTitle;
+            window.removeEventListener('afterprint', restore);
+        };
+        window.addEventListener('afterprint', restore);
         window.print();
+        setTimeout(restore, 1000);
     });
 
     // 読み上げ速度スライダーの監視
@@ -1474,6 +1485,31 @@ function updateCategories() {
 // ==========================================================================
 // v2.20: 3階層シラバス管理・小分類スマート抽選・ミニ進捗バー
 // ==========================================================================
+
+// PDF保存用ファイル名生成: xx_yy_zzz_単元名 (xx=科目No, yy=単元No, zzz=単元ごとの保存回数)
+function buildPdfFileName() {
+    const q = (typeof currentQuiz !== 'undefined') ? currentQuiz : null;
+    if (!q) return null;
+    const exam = q.exam || currentExam;
+    const category = q.category || currentCategory;
+    const subtopic = q.subtopic || category || '問題';
+    const pad = (n, w) => String(n).padStart(w, '0');
+    let catNo = 0, subNo = 0;
+    if (SYLLABUS_DATA[exam]) {
+        catNo = Object.keys(SYLLABUS_DATA[exam]).indexOf(category) + 1;
+        const subs = getSubtopicsForCategory(exam, category);
+        subNo = subs.indexOf(subtopic) + 1;
+    }
+    const countKey = 'quagenius_pdf_counts';
+    let counts = {};
+    try { counts = JSON.parse(localStorage.getItem(countKey) || '{}'); } catch (e) { counts = {}; }
+    const key = `${exam}::${category}::${subtopic}`;
+    const n = (counts[key] || 0) + 1;
+    counts[key] = n;
+    try { localStorage.setItem(countKey, JSON.stringify(counts)); } catch (e) {}
+    const safeName = String(subtopic).replace(/[\\/:*?"<>|]/g, '_');
+    return `${pad(catNo, 2)}_${pad(subNo, 2)}_${pad(n, 3)}_${safeName}`;
+}
 
 function getSubtopicsForCategory(exam, category) {
     if (SYLLABUS_DATA[exam] && Array.isArray(SYLLABUS_DATA[exam][category])) {
