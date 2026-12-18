@@ -481,13 +481,23 @@ const SYLLABUS_DATA = {
     }
 };
 
-// Changelog Data (v1.00 - v2.32.1)
+// Changelog Data (v1.00 - v2.32.2)
 const CHANGELOG_DATA = [
+    {
+        version: "v2.32.2",
+        date: "2026/12/19",
+        tag: "最新・解説文の改行崩れ修正",
+        latest: true,
+        items: [
+            "📖 Gemini Helium が解説を改行なしの1段落で返した際、見出し（出題の趣旨・詳細解説）や選択肢ごとの【正】【誤】カード分けが崩れて読みにくくなる問題を修正",
+            "🔧 解説の表示時に【出題の趣旨】【詳細解説】【ワンポイントアドバイス】と「選択肢N：【正/誤】」の前で自動的に改行を復元（保存済みの復習・ブックマーク解説にも適用）"
+        ]
+    },
     {
         version: "v2.32.1",
         date: "2026/12/18",
-        tag: "最新・パスワード選択ポップアップの抑止",
-        latest: true,
+        tag: "パスワード選択ポップアップの抑止",
+        latest: false,
         items: [
             "🔑 AI専門講師の質問欄・回答欄にカーソルを合わせると、ブラウザの「パスワードを選択」ポップアップが出てしまう問題を修正",
             "🔧 原因はページ内のAPIキー・合言葉欄（password型）をブラウザが検知し、近くの入力欄をIDと誤認していたこと。これらの欄を伏せ字表示のテキスト欄に変更し、各入力欄に自動入力・パスワードマネージャー除外指定を追加"
@@ -3084,8 +3094,11 @@ function formatExplanationHTML(rawExplanation, quiz) {
     if (!rawExplanation || typeof rawExplanation !== 'string') return '';
 
     // 過剰な連続改行を整理
+    // v2.32.2: Gemini Helium 等が改行なし(1行)で解説を返した場合に、見出し・選択肢ごとの改行を復元する
     const normalized = rawExplanation
         .replace(/\r\n/g, '\n')
+        .replace(/([^\n])[ \t　]*(?=【(?:出題の趣旨|詳細解説|ワンポイントアドバイス|模範解答と結論)】)/g, '$1\n\n')
+        .replace(/([^\n])[ \t　]*(?=(?:選択肢|(?<!選択)肢)\s*[1-4１-４]\s*[:：]\s*【[正誤]】)/g, '$1\n\n')
         .replace(/[ \t]+\n/g, '\n')
         .replace(/\n{3,}/g, '\n\n')
         .trim();
