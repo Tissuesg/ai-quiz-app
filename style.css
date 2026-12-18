@@ -17,12 +17,22 @@
     padding: 0;
 }
 
+html {
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
 body {
     font-family: var(--font-family);
     background-color: var(--bg-color);
     color: var(--text-primary);
     line-height: 1.6;
     min-height: 100vh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    overflow-x: clip;
     display: flex;
     justify-content: center;
     background-image: 
@@ -35,23 +45,35 @@ body {
 #app {
     width: 100%;
     max-width: 1200px;
+    min-width: 0;
     padding: 2rem 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 2rem;
 }
 
+main {
+    width: 100%;
+    min-width: 0;
+}
+
 header {
     display: flex;
     justify-content: space-between;
     align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    width: 100%;
     padding-bottom: 1rem;
     border-bottom: 1px solid var(--card-border);
 }
 
 .header-actions {
     display: flex;
-    gap: 1rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    max-width: 100%;
 }
 
 .logo {
@@ -60,7 +82,9 @@ header {
     font-weight: 800;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 0.5rem;
+    min-width: 0;
 }
 
 .logo-text {
@@ -99,6 +123,10 @@ header {
     color: var(--text-secondary);
     font-size: 1.5rem;
     cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
     transition: color 0.2s, transform 0.2s;
 }
 
@@ -108,6 +136,8 @@ header {
 }
 
 .glass-card {
+    width: 100%;
+    min-width: 0;
     background: var(--card-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -582,18 +612,49 @@ select:focus, input:focus {
 /* Responsive Adjustments */
 @media (max-width: 768px) {
     #app {
-        padding: 1rem 0.5rem;
-        gap: 1.2rem;
+        padding: 0.75rem 0.5rem;
+        gap: 1rem;
+    }
+
+    header {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.6rem;
+        padding-bottom: 0.75rem;
+    }
+
+    .header-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 0.4rem 0.7rem;
+    }
+
+    .icon-btn {
+        font-size: 1.35rem;
+        min-width: 36px;
+        min-height: 36px;
     }
     
     .glass-card {
-        padding: 1.2rem;
+        padding: 1rem 0.85rem;
         border-radius: 0.8rem;
     }
     
     #questionText {
         font-size: 1.05rem;
         margin-bottom: 1.5rem;
+    }
+
+    .question-markdown,
+    .markdown-body {
+        overflow-wrap: anywhere;
+    }
+
+    .question-markdown table,
+    .markdown-body table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
     }
     
     .option-btn {
@@ -607,7 +668,7 @@ select:focus, input:focus {
     }
     
     .explanation-box {
-        padding: 1rem;
+        padding: 0.9rem;
     }
     
     .markdown-body {
@@ -619,7 +680,7 @@ select:focus, input:focus {
     }
     
     .logo {
-        font-size: 1.2rem;
+        font-size: 1.25rem;
     }
 }
 
