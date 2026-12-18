@@ -1839,12 +1839,12 @@ async function fetchQuizData(fetchOptions = {}) {
     recordRecentSubtopic(targetSubtopic);
 
     const badgeNames = {
-        gemini: useSearchGrounding ? 'Gemini 4 Hydrogen (🌐Web検索連動)' : 'Gemini 4 Hydrogen',
+        gemini: useSearchGrounding ? 'Gemini Helium (🌐Web検索連動)' : 'Gemini Helium',
         groq: 'Groq (Llama 3.3 / 4)',
         openrouter: 'OpenRouter (Free)',
         openai: 'GPT-4.1 / 4o mini'
     };
-    engineBadge.textContent = badgeNames[engine] || 'Gemini 4 Hydrogen';
+    engineBadge.textContent = badgeNames[engine] || 'Gemini Helium';
 
     const examConfig = EXAM_DATA[currentExam];
     const isChoiceOnly = examConfig && examConfig.formatType === 'choice_only';
