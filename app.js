@@ -481,13 +481,23 @@ const SYLLABUS_DATA = {
     }
 };
 
-// Changelog Data (v1.00 - v2.32)
+// Changelog Data (v1.00 - v2.32.1)
 const CHANGELOG_DATA = [
+    {
+        version: "v2.32.1",
+        date: "2026/12/18",
+        tag: "最新・パスワード選択ポップアップの抑止",
+        latest: true,
+        items: [
+            "🔑 AI専門講師の質問欄・回答欄にカーソルを合わせると、ブラウザの「パスワードを選択」ポップアップが出てしまう問題を修正",
+            "🔧 原因はページ内のAPIキー・合言葉欄（password型）をブラウザが検知し、近くの入力欄をIDと誤認していたこと。これらの欄を伏せ字表示のテキスト欄に変更し、各入力欄に自動入力・パスワードマネージャー除外指定を追加"
+        ]
+    },
     {
         version: "v2.32",
         date: "2026/12/18",
-        tag: "最新・Gemini Helium 対応",
-        latest: true,
+        tag: "Gemini Helium 対応",
+        latest: false,
         items: [
             "✨ 本日公開の新モデル「Gemini Helium (gemini-helium)」に最優先対応（Hydrogen後継・同価格・出力トークン約40%減）",
             "🛡️ 自動フォールバックを gemini-helium → Hydrogen → gemini-2.5-flash → gemini-2.5-flash-lite の順に再構成（問題生成・AI講師チャット共通）",

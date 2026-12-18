@@ -2905,3 +2905,10 @@ select:focus, input:focus {
 
 
 
+
+/* v2.32.1: APIキー・合言葉欄はpassword型を使わず見た目だけ伏せ字にする
+   （ブラウザがページ内のパスワード欄を検知して、AI講師入力欄などに「パスワードを選択」を出すのを防ぐ） */
+.masked-input {
+    -webkit-text-security: disc;
+    text-security: disc;
+}
