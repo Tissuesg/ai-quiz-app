@@ -481,13 +481,25 @@ const SYLLABUS_DATA = {
     }
 };
 
-// Changelog Data (v1.00 - v2.31.2)
+// Changelog Data (v1.00 - v2.32)
 const CHANGELOG_DATA = [
+    {
+        version: "v2.32",
+        date: "2026/12/18",
+        tag: "最新・Gemini Helium 対応",
+        latest: true,
+        items: [
+            "✨ 本日公開の新モデル「Gemini Helium (gemini-helium)」に最優先対応（Hydrogen後継・同価格・出力トークン約40%減）",
+            "🛡️ 自動フォールバックを gemini-helium → Hydrogen → gemini-2.5-flash → gemini-2.5-flash-lite の順に再構成（問題生成・AI講師チャット共通）",
+            "🔧 Googleが世代番号「4」を外す命名へ移行したため、Hydrogen は旧ID(gemini-4-hydrogen)と番号なしID(gemini-hydrogen)の両方に対応",
+            "🏷️ Helium / Hydrogen では temperature 非対応の通信仕様を継承し、HTTP 400エラーを回避。問題カードのバッジにも実際に使用されたモデル名を表示"
+        ]
+    },
     {
         version: "v2.31.2",
         date: "2026/12/18",
-        tag: "最新・スマホ表示の横幅最適化",
-        latest: true,
+        tag: "スマホ表示の横幅最適化",
+        latest: false,
         items: [
             "📱 スマホ表示でヘッダーのアイコン横並びが画面右端からはみ出し、画面全体が縮小されて右側が空いてしまうレイアウト崩れを修正",
             "📐 ヘッダーをロゴ行とアイコン行に分離し、アイコン数が増えても自動で折り返すように変更",
@@ -2299,22 +2311,33 @@ function extractGeminiGrounding(candidate) {
     return { queries, sources };
 }
 
+// Gemini モデル優先順位（Helium → Hydrogen → 2.5 Flash → 2.5 Flash-Lite）
+// ※Google は世代番号「4」を外す命名へ移行中（gemini-helium）。Hydrogen は旧ID(gemini-4-hydrogen)と番号なしID(gemini-hydrogen)の両方を試行
+const GEMINI_MODEL_CHAIN = [
+    'gemini-helium',
+    'gemini-4-hydrogen',
+    'gemini-hydrogen',
+    'gemini-2.5-flash',
+    'gemini-2.5-flash-lite'
+];
+
+// 次世代モデル判定（temperature指定が非対応で、無料枠の検索グラウンディングも非対応の可能性があるモデル）
+function isNextGenGeminiModel(model) {
+    return /^gemini-(4-)?(hydrogen|helium)/.test(model) || model.startsWith('gemini-4');
+}
+
 async function fetchGemini(prompt, apiKey, options = {}) {
     const { useSearchGrounding = false, selectedFormat = 'auto', isChoiceOnly = false } = options;
 
     // Gemini マルチモデル・フォールバック（最新の Gemini 4 Hydrogen 無料枠を最優先し、制限時は 2.5 Flash / Lite へ自動切替）
-    const geminiModels = [
-        'gemini-4-hydrogen',
-        'gemini-2.5-flash',
-        'gemini-2.5-flash-lite'
-    ];
+    const geminiModels = GEMINI_MODEL_CHAIN;
 
     let lastError = null;
     const responseSchema = buildGeminiResponseSchema(selectedFormat, isChoiceOnly);
 
     for (const model of geminiModels) {
         try {
-            const isGemini4 = model.startsWith('gemini-4');
+            const isGemini4 = isNextGenGeminiModel(model);
 
             // Google検索グラウンディングON時は tools: [{ google_search: {} }] を付与
             // （※Gemini API仕様上、toolsとresponseMimeType: "application/json"の同時指定は400エラーになるため排他制御）
@@ -2704,7 +2727,9 @@ function displayQuiz(quiz) {
         engineBadge.textContent = `⭐ ブックマーク: [${examLabel}] ${quiz.category}`;
     } else if (quiz.usedModel) {
         const modelDisplayMap = {
+            'gemini-helium': 'Gemini Helium',
             'gemini-4-hydrogen': 'Gemini 4 Hydrogen',
+            'gemini-hydrogen': 'Gemini Hydrogen',
             'gemini-2.5-flash': 'Gemini 2.5 Flash',
             'gemini-2.5-flash-lite': 'Gemini 2.5 Flash-Lite'
         };
@@ -4243,11 +4268,11 @@ ${userQuestion}
 - JSONではなく、そのまま読めるMarkdownテキストとして出力してください。`;
 
     if (engine === 'gemini') {
-        const geminiModels = ['gemini-4-hydrogen', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'];
+        const geminiModels = GEMINI_MODEL_CHAIN;
         let lastErr = null;
         for (const model of geminiModels) {
             try {
-                const isGemini4 = model.startsWith('gemini-4');
+                const isGemini4 = isNextGenGeminiModel(model);
                 const reqBody = {
                     contents: [{ parts: [{ text: tutorPrompt }] }]
                 };
